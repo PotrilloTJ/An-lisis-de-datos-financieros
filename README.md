@@ -99,7 +99,19 @@ Validación y procesamiento de fechas.
 
     datetime
 
+## Función de las bibliotecas utilziadas
+pandas
 
+    Se utlizan las funciones de ".loc", ".iloc", ".pct_change":
+    - .loc se utiliza para acceder a filas y columnas específicas de un DataFrame utilizando etiquetas. En este caso, se utiliza para obtener los valores de ingresos, utilidad neta y gastos de la empresa a partir del estado de resultados.
+    - pct_change() calcula el cambio porcentual entre el valor actual y el valor anterior en una serie de datos. En este caso, se utiliza para calcular las variaciones porcentuales diarias del precio de cierre del activo bursátil.
+    - .iloc se utiliza para acceder a filas y columnas específicas de un DataFrame utilizando índices enteros. En este caso, se utiliza para obtener el primer y último valor de la columna "Close" del DataFrame de datos del activo bursátil.
+
+yfinance
+
+    Se utlizan muchas funciones de este. Todas se envuelven en una sola, esta siendo:
+    - yf.Ticker: Se utiliza para crear un objeto que representa una empresa específica en el mercado (red). Permite acceder a información detallada de la empresa.
+    
 ## Instalación y ejecución
 
 ### Requisitos previos
@@ -154,11 +166,11 @@ El proyecto incorpora diferentes indicadores para evaluar aspectos de la situaci
 
     Utilidad neta / Ingresos
 
-    ROA
+    ROA (retorno sobre activos)
 
     Utilidad neta / Activos
 
-    ROE
+    ROE (rentabilidad financiera)
 
     Utilidad neta / Patrimonio
 
