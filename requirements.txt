@@ -1,3 +1,4 @@
-﻿pandas
-yfinance
-requests
+Requisitos para correr "main.py" efectivamente:
+	pandas
+	yfinance
+	requests
