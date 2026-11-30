@@ -1,8 +1,11 @@
 # ANALIZADOR DE DATOS FINANCIEROS
 
 from datetime import datetime
-
+import os
+import numpy as np
+import requests
 # Importar yfinance
+
 try:
     import yfinance as yf
 except ImportError:
@@ -13,6 +16,14 @@ try:
     import pandas as pd
 except ImportError:
     pd = None
+
+# Importar requests
+try: 
+    import requests
+except ImportError:
+    g = None
+
+
 # ======================================
 # DICCIONARIOS A UTILIZAR PARA OBTENER VALORES DE LOS ESTADOS FINANCIEROS
 # ======================================
@@ -187,23 +198,72 @@ def obtener_valor(dataframe, etiquetas): #Mi cerebro no daba y, la neta, lo tuve
     return None
 
 # ======================================
-# FUNCIONES GENERALES
+# Limpia de datos
 # ======================================
 
-def comprobar_bibliotecas():
+def limpiar_output(valor):
 
-    if yf is None:
-        print("\nLa biblioteca 'yfinance' no está instalada.")
-        print("Instálala con: pip install yfinance")
-        return False
+    if isinstance(valor, np.generic):
+        valor = valor.item()
 
-    if pd is None:
-        print("\nLa biblioteca 'pandas' no está instalada.")
-        print("Instálala con: pip install pandas")
-        return False
+    if valor is None:
+        return "No disponible"
 
-    return True
+    if isinstance(valor, (pd.Series, pd.DataFrame)):
+        return valor
 
+    if pd.isna(valor):
+        return "No disponible"
+
+    return valor
+
+def mostrar_datos(titulo, datos):
+
+    print("\n" + "=" * 55)
+    print(f" {titulo.upper()}")
+    print("=" * 55)
+
+    for clave, valor in datos.items():
+
+        valor = limpiar_output(valor)
+        # 
+        print(f"{clave:<30} | {valor}")
+
+def mostrar_tabla(titulo, datos, max_filas=10):
+
+    print("\n" + "=" * 65)
+    print(f" {titulo.upper()}")
+    print("=" * 65)
+
+    print(f"\nTotal de registros: {len(datos)}")
+    print(f"\nMostrando los últimos {max_filas} registros:\n")
+
+    tabla = datos.tail(max_filas).copy()
+
+    if isinstance(tabla.index, pd.DatetimeIndex):
+        tabla = tabla.reset_index()
+
+    print(tabla.to_string(index=False))
+
+
+def remove_numpyfloat64_from_string(string):
+    if isinstance(string, str):
+        return string.replace("np.float64", "")
+    return string
+
+def mostrar_porcentaje(titulo, valor):
+
+    valor = limpiar_output(valor)
+
+    print("\n" + "=" * 55)
+    print(f" {titulo.upper()}")
+    print("=" * 55)
+
+    if isinstance(valor, (int, float)):
+        print(f"{valor:.2f}%")
+
+    else:
+        print(valor)
 
 def limpiar_datos(datos):
 
@@ -224,12 +284,86 @@ def limpiar_datos(datos):
 
     return datos
 
+def importar_archivo_txt():
+
+    print("\n¿Dónde se encuentra tu archivo TXT?")
+    print("1. En la misma carpeta que el programa")
+    print("2. En otra ubicación")
+
+    opcion = input("\nSelecciona una opción: ")
+
+    if opcion == "1":
+
+        nombre_archivo = input(
+            "\nIntroduce el nombre del archivo: "
+        )
+
+        ruta = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            nombre_archivo
+        )
+
+    elif opcion == "2":
+                ruta = input(
+            "\nIntroduce la ruta completa del archivo: "
+        )
+
+    else:
+
+        print("\nOpción inválida.")
+        return None
+
+    try:
+
+        with open(ruta, "r", encoding="utf-8") as archivo:
+
+            contenido = archivo.read()
+
+        print("\nArchivo importado correctamente.")
+
+        return contenido
+
+    except FileNotFoundError:
+
+        print("\nNo se encontró el archivo especificado.")
+        return None
+
+    except UnicodeDecodeError:
+
+        print("\nNo fue posible interpretar el archivo.")
+        return None
+
+# PRUEBA TEMPORAL
+
+# ======================================
+# Comprobación de bibliotecas necesarias
+# ======================================
+
+def comprobar_bibliotecas():
+
+    if yf is None:
+        print("\nLa biblioteca 'yfinance' no está instalada.")
+        print("Instálala con: pip install yfinance")
+        return False
+
+    if pd is None:
+        print("\nLa biblioteca 'pandas' no está instalada.")
+        print("Instálala con: pip install pandas")
+        return False
+
+    if g is None:
+        print("\nLa biblioteca 'requests' no está instalada.")
+        print("Instálala con: pip install requests")
+        return False
+    return True
+
 
 # ======================================
 # FUNCIONES PARA LA OPCIÓN 1
 # ANÁLISIS DE UNA EMPRESA
 # ======================================
 
+# La función yf.Ticker() de la biblioteca yfinance se utiliza para crear un objeto que representa una empresa específica en el mercado financiero. Este objeto permite acceder a información detallada sobre la empresa, como su nombre, sector, industria, país, moneda y otros datos relevantes.
 def info_empresa(ticker):
     empresa = yf.Ticker(ticker)
     informacion = empresa.info
@@ -254,12 +388,12 @@ def flujo_empresa(ticker):
 def obtener_informacion_empresa(informacion, ticker):
 
     return {
-        "nombre": informacion.get("longName"),
-        "sector": informacion.get("sector"),
-        "industria": informacion.get("industry"),
-        "pais": informacion.get("country"),
-        "moneda": informacion.get("currency"),
-        "ticker": ticker
+        "Nombre": informacion.get("longName"),
+        "Sector": informacion.get("sector"),
+        "Industria": informacion.get("industry"),
+        "País": informacion.get("country"),
+        "Moneda": informacion.get("currency"),
+        "Ticker (identificador)": ticker
     }
 
 
@@ -268,13 +402,13 @@ def analizar_estado_resultados(resultados):
 # Devolver resultados
     return {
             # Obtener ingresos
-    "ingresos": resultados.loc["Total Revenue"].values[0] if "Total Revenue" in resultados.index else None,
+    "Ingresos de la empresa (USD)": resultados.loc["Total Revenue"].values[0] if "Total Revenue" in resultados.index else None,
     # Obtener utilidad neta
-    "utilidad_neta": resultados.loc["Net Income"].values[0] if "Net Income" in resultados.index else None,
+    "Utilidad Neta": resultados.loc["Net Income"].values[0] if "Net Income" in resultados.index else None,
     # Obtener gastos
-    "gastos": resultados.loc["Operating Expenses"].values[0] if "Operating Expenses" in resultados.index else None,
+    "Gastos realizados": resultados.loc["Operating Expenses"].values[0] if "Operating Expenses" in resultados.index else None,
     # Calcular crecimiento
-    "crecimiento": (resultados.loc["Total Revenue"].values[0] - resultados.loc["Total Revenue"].values[-1]) / resultados.loc["Total Revenue"].values[-1] * 100 if "Total Revenue" in resultados.index and len(resultados.loc["Total Revenue"].values) > 1 else None
+    "Crecimiento en los años seleccionados (porcentual)": (resultados.loc["Total Revenue"].values[0] - resultados.loc["Total Revenue"].values[-1]) / resultados.loc["Total Revenue"].values[-1] * 100 if "Total Revenue" in resultados.index and len(resultados.loc["Total Revenue"].values) > 1 else None
         }
 
 
@@ -290,9 +424,9 @@ def analizar_balance(balance):
         balance, ETIQUETAS_PATRIMONIO
     )
     return {
-        "activos": activos,
-        "pasivos": pasivos,
-        "patrimonio": patrimonio
+        "Activos (conjunto de bienes)": activos,
+        "Pasivos (conjunto de deudas)": pasivos,
+        "Patrimonio (valor sin deudas)": patrimonio
     }
 
 
@@ -311,34 +445,34 @@ def analizar_flujo_efectivo(flujo):
     )
 
     return {
-        "operativo": operativo,
-        "inversion": inversion,
-        "financiamiento": financiamiento
+        "Flujo de efectivo operativo": operativo,
+        "Flujo de efectivo de inversión": inversion,
+        "Flujo de efectivo de financiamiento": financiamiento
     }
 
 
 
 def calcular_indicadores_financieros(resultados, balance):
     # Calcular margen neto
-        margen_neto = resultados["utilidad_neta"] / resultados["ingresos"] if resultados["ingresos"] else None
+        margen_neto = resultados["Utilidad Neta"] / resultados["Ingresos de la empresa (USD)"] if resultados["Ingresos de la empresa (USD)"] else None
     # Calcular ROA
-        roa = resultados["utilidad_neta"] / balance["activos"] if balance["activos"] else None
+        roa = resultados["Utilidad Neta"] / balance["Activos (conjunto de bienes)"] if balance["Activos (conjunto de bienes)"] else None
     # Calcular ROE
-        roe = resultados["utilidad_neta"] / balance["patrimonio"] if balance["patrimonio"] else None
+        roe = resultados["Utilidad Neta"] / balance["Patrimonio (valor sin deudas)"] if balance["Patrimonio (valor sin deudas)"] else None
     # Calcular endeudamiento
         endeudamiento = (
-    balance["pasivos"] / balance["activos"]
-    if balance["activos"] is not None
-    and balance["pasivos"] is not None
-    and balance["activos"] != 0
+    balance["Pasivos (conjunto de deudas)"] / balance["Activos (conjunto de bienes)"]
+    if balance["Activos (conjunto de bienes)"] is not None
+    and balance["Pasivos (conjunto de deudas)"] is not None
+    and balance["Activos (conjunto de bienes)"] != 0
     else None
 )
     # Devolver indicadores
         indicadores = {
-        "margen_neto": margen_neto,
-        "roa": roa,
-        "roe": roe,
-        "endeudamiento": endeudamiento
+        "Margen Neto": margen_neto,
+        "ROA": roa,
+        "ROE": roe,
+        "Endeudamiento": endeudamiento
     }
         return indicadores
 
@@ -382,11 +516,11 @@ def analizar_empresa(ticker):
 
     print("\nDatos de la empresa recopilados correctamente.")
 
-    print("\ninformacion:", informacion_empresa)
-    print("\nresultados:", estado_resultados)
-    print("\nbalance:", estado_balance)
-    print("\nflujo:", estado_flujo)
-    print("\nindicadores:", indicadores)
+    mostrar_datos("Información de la empresa", informacion_empresa)
+    mostrar_datos("Estado de resultados", estado_resultados)
+    mostrar_datos("Balance general", estado_balance)
+    mostrar_datos("Flujo de efectivo", estado_flujo)
+    mostrar_datos("Indicadores financieros", indicadores)
 
 # ======================================
 # FUNCIONES PARA LA OPCIÓN 2
@@ -395,17 +529,18 @@ def analizar_empresa(ticker):
 
 def recopilar_datos_activo(ticker, fecha_inicio, fecha_fin):
 
-    datos = yf.download(
+    Datos = yf.download(
         ticker,
         start=fecha_inicio,
         end=fecha_fin
     )
 
-    return datos
+    return Datos
 
 
 def calcular_rendimiento(datos):
-
+# Calcular el rendimiento del activo bursátil
+# La función .iloc de pandas se utiliza para acceder a filas y columnas específicas de un DataFrame utilizando índices enteros. En este caso, se utiliza para obtener el primer y último valor de la columna "Close" del DataFrame de datos del activo bursátil.
     precio_inicial = datos["Close"].iloc[0]
     precio_final = datos["Close"].iloc[-1]
 
@@ -418,7 +553,8 @@ def calcular_rendimiento(datos):
 
 
 def calcular_estadisticas(datos):
-
+# Calcular estadísticas del activo bursátil
+# Valor promedio, máximo, mínimo y mediana de los precios de cierre del activo bursátil utilizando las funciones mean(), max(), min() y median() de pandas.
     estadisticas = {
         "promedio": datos["Close"].mean(),
         "maximo": datos["Close"].max(),
@@ -457,6 +593,9 @@ def analizar_activo(ticker, fecha_inicio, fecha_fin):
         print("\nNo se encontraron datos para el periodo seleccionado.")
         return None
 
+    if isinstance(datos.columns, pd.MultiIndex):
+        datos.columns = datos.columns.get_level_values(0)
+
     datos = limpiar_datos(datos)
 
     rendimiento = calcular_rendimiento(datos)
@@ -465,27 +604,514 @@ def analizar_activo(ticker, fecha_inicio, fecha_fin):
 
     print("\nDatos del activo recopilados correctamente.")
 
-    print("datos:", datos)
-    print("rendimiento:", rendimiento)
-    print("estadisticas:", estadisticas)
-    print("volatilidad:", volatilidad)
+    
 
+    mostrar_tabla("Datos históricos del activo", datos, max_filas=10)
+
+    mostrar_porcentaje("Rendimiento", rendimiento)
+
+    mostrar_datos("Estadísticas (cambio de valor del activo bursátil)", estadisticas)
+
+    mostrar_porcentaje("Volatilidad", volatilidad * 100)
 
 # ======================================
 # FUNCIONES PARA LA OPCIÓN 3
 # INFORMACIÓN ECONÓMICA
 # ======================================
 
+
+# ================================================
+# OPCION 3: ANALISIS DE INFORMACION ECONOMICA
+# ================================================
+
+
+# ================================
+# 1. FUNCION PRINCIPAL
+# ================================
+
 def analizar_informacion_economica():
 
-    print("\n======================================")
-    print("    ANÁLISIS DE INFORMACIÓN ECONÓMICA")
-    print("======================================")
+    print("\n========================================")
+    print("    ANALISIS DE INFORMACION ECONOMICA")
+    print("========================================")
 
-    print("\nEsta sección se desarrollará posteriormente.")
-    
+    print("\nSelecciona el metodo de ingreso:")
+    print("1. Ingreso manual (se requieron 2 ingresos)")
+    print("2. Importar archivo TXT")
+    print("3. Consultar Banco Mundial")
 
-    return None
+    opcion = input("\nSelecciona una opcion: ")
+
+    if opcion == "1":
+        datos = ingresar_datos_economicos()
+
+    elif opcion == "2":
+        datos = importar_datos_economicos()
+
+    elif opcion == "3":
+        datos = obtener_datos_banco_mundial()
+
+    else:
+        print("\nOpcion invalida.")
+        return None
+
+    if datos is None or datos.empty:
+        print("\nNo se obtuvieron datos para analizar.")
+        return None
+
+    datos = normalizar_datos_economicos(datos)
+
+    if datos is None:
+        return None
+
+    estadisticas = calcular_estadisticas_economicas(datos)
+
+    if estadisticas is None:
+        return None
+
+    mostrar_resultados_economicos(datos, estadisticas)
+
+    return datos
+
+
+# ================================
+# 2. INGRESO MANUAL
+# ================================
+
+def ingresar_datos_economicos():
+
+    print("\n--- INGRESO MANUAL ---")
+
+    print("\nSelecciona el indicador:")
+    print("1. Inflacion")
+    print("2. PIB")
+    print("3. Desempleo")
+    print("4. Tipo de cambio")
+
+    opcion = input("\nSelecciona una opcion: ")
+
+    indicadores = {
+        "1": "Inflacion",
+        "2": "PIB",
+        "3": "Desempleo",
+        "4": "Tipo de cambio"
+    }
+
+    if opcion not in indicadores:
+        print("\nIndicador invalido.")
+        return None
+
+    indicador = indicadores[opcion]
+
+    pais = input("\nPais: ").strip()
+
+    if not pais:
+        print("\nDebes introducir un pais.")
+        return None
+
+    frecuencia = input("Frecuencia (Anual, Trimestral, Mensual o Diaria): ").strip()
+    tipo_dato = input("Tipo de dato (ej. inflación anual): ").strip()
+
+    unidad = ""
+
+    if indicador in ["Inflacion", "Desempleo"]:
+        unidad = "%"
+
+    elif indicador == "PIB":
+        unidad = input("Unidad monetaria (ej. millones de USD): ").strip()
+
+    else:
+        moneda_base = input("Moneda base (ej. USD): ").strip().upper()
+        moneda_cotizada = input("Moneda cotizada (ej. MXN): ").strip().upper()
+
+        if not moneda_base or not moneda_cotizada:
+            print("\nDebes indicar ambas monedas.")
+            return None
+
+        unidad = f"{moneda_cotizada} por {moneda_base}"
+
+    registros = []
+
+    while True:
+
+        print("\n--- NUEVO REGISTRO ---")
+
+        periodo = input("Periodo (ej. 2025, 2025-Q1 o 2025-01): ").strip()
+
+        try:
+            valor = float(input("Valor: "))
+        except ValueError:
+            print("\nEl valor debe ser numerico.")
+            continue
+
+        registro = {
+            "indicador": indicador,
+            "pais": pais,
+            "periodo": periodo,
+            "valor": valor,
+            "unidad": unidad,
+            "frecuencia": frecuencia,
+            "tipo_dato": tipo_dato,
+            "fuente": "Manual"
+        }
+
+        if indicador == "Tipo de cambio":
+            registro["moneda_base"] = moneda_base
+            registro["moneda_cotizada"] = moneda_cotizada
+
+        registros.append(registro)
+
+        continuar = input("\nDeseas agregar otro periodo? (s/n): ").strip().lower()
+
+        if continuar != "s":
+            break
+
+    return pd.DataFrame(registros)
+
+
+# ================================
+# 3. IMPORTACION DE ARCHIVO TXT
+# ================================
+
+def importar_datos_economicos():
+
+    print("\n--- IMPORTACION DE ARCHIVO TXT ---")
+    print("1. Archivo en la carpeta del programa")
+    print("2. Archivo en otra ubicacion")
+
+    opcion = input("\nSelecciona una opcion: ")
+
+    if opcion == "1":
+
+        nombre = input("Nombre del archivo (ej. datos.txt): ")
+
+        ruta = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            nombre
+        )
+
+    elif opcion == "2":
+
+        ruta = input("Introduce la ruta completa: ").strip().strip('"')
+
+    else:
+        print("\nOpcion invalida.")
+        return None
+
+    try:
+        with open(ruta, "r", encoding="utf-8") as archivo:
+            contenido = archivo.read()
+
+    except FileNotFoundError:
+        print("\nNo se encontro el archivo.")
+        return None
+
+    except UnicodeDecodeError:
+        print("\nNo se pudo interpretar el archivo.")
+        return None
+
+    registros = []
+
+    # Cada registro debe estar separado por una linea vacia
+    bloques = contenido.strip().split("\n\n")
+
+    for bloque in bloques:
+
+        registro = {}
+
+        for linea in bloque.splitlines():
+
+            if ":" not in linea:
+                continue
+
+            clave, valor = linea.split(":", 1)
+
+            registro[clave.strip().lower()] = valor.strip()
+
+        try:
+            dato = {
+                "indicador": registro["indicador"],
+                "pais": registro["pais"],
+                "periodo": registro["periodo"],
+                "valor": float(registro["valor"]),
+                "unidad": registro["unidad"],
+                "frecuencia": registro["frecuencia"],
+                "tipo_dato": registro["tipo_dato"],
+                "fuente": "TXT"
+            }
+
+            if dato["indicador"].lower() == "tipo de cambio":
+                dato["moneda_base"] = registro["moneda_base"]
+                dato["moneda_cotizada"] = registro["moneda_cotizada"]
+
+            registros.append(dato)
+
+        except (KeyError, ValueError):
+            print("\nSe encontro un registro incompleto o invalido.")
+            return None
+
+    if not registros:
+        print("\nEl archivo no contiene registros validos.")
+        return None
+
+    return pd.DataFrame(registros)
+
+
+# ================================
+# 4. CONSULTA AL BANCO MUNDIAL
+# ================================
+
+def obtener_datos_banco_mundial():
+
+    print("\n--- CONSULTA AL BANCO MUNDIAL ---")
+
+    pais = input("Codigo ISO3 del pais (ej. MEX, USA, JPN): ").strip().upper()
+
+    if len(pais) != 3 or not pais.isalpha():
+        print("\nEl codigo del pais debe tener tres letras.")
+        return None
+
+    print("\nSelecciona el indicador:")
+    print("1. Inflacion")
+    print("2. PIB")
+    print("3. Desempleo")
+    print("4. Tipo de cambio")
+
+    opcion = input("\nSelecciona una opcion: ")
+
+    indicadores = {
+        "1": ("Inflacion", "FP.CPI.TOTL.ZG", "%", "Inflacion anual"),
+        "2": ("PIB", "NY.GDP.MKTP.CD", "USD corrientes", "PIB nominal"),
+        "3": ("Desempleo", "SL.UEM.TOTL.ZS", "%", "Tasa de desempleo"),
+        "4": ("Tipo de cambio", "PA.NUS.FCRF", "Moneda local por USD", "Tipo de cambio oficial")
+    }
+
+    if opcion not in indicadores:
+        print("\nIndicador invalido.")
+        return None
+
+    indicador, codigo, unidad, tipo_dato = indicadores[opcion]
+
+    try:
+        anio_inicio = int(input("\nAño inicial: "))
+        anio_fin = int(input("Año final: "))
+
+        if anio_inicio < 1900 or anio_fin < anio_inicio:
+            print("\nPeriodo de consulta invalido.")
+            return None
+
+    except ValueError:
+        print("\nLos anos deben ser numericos.")
+        return None
+
+    url = (
+        f"https://api.worldbank.org/v2/country/{pais}/indicator/{codigo}"
+    )
+
+    parametros = {
+        "date": f"{anio_inicio}:{anio_fin}",
+        "format": "json",
+        "per_page": 1000
+    }
+
+    try:
+        respuesta = requests.get(
+            url,
+            params=parametros,
+            timeout=20
+        )
+
+        respuesta.raise_for_status()
+        resultado = respuesta.json()
+
+    except requests.RequestException:
+        print("\nNo fue posible conectar con el Banco Mundial.")
+        return None
+
+    except ValueError:
+        print("\nLa respuesta de la API no tiene un formato valido.")
+        return None
+
+    if not isinstance(resultado, list) or len(resultado) < 2:
+        print("\nNo se encontraron datos para la consulta.")
+        return None
+
+    observaciones = resultado[1]
+
+    if not observaciones:
+        print("\nNo existen registros disponibles para ese periodo.")
+        return None
+
+    registros = []
+
+    for observacion in observaciones:
+
+        valor = observacion.get("value")
+
+        # El Banco Mundial puede devolver valores nulos
+        if valor is None:
+            continue
+
+        registro = {
+            "indicador": indicador,
+            "pais": observacion["country"]["value"],
+            "periodo": observacion["date"],
+            "valor": float(valor),
+            "unidad": unidad,
+            "frecuencia": "Anual",
+            "tipo_dato": tipo_dato,
+            "fuente": "Banco Mundial"
+        }
+
+        if indicador == "Tipo de cambio":
+            registro["moneda_base"] = "USD"
+            registro["moneda_cotizada"] = "Moneda local"
+
+        registros.append(registro)
+
+    if not registros:
+        print("\nNo hay valores disponibles en los periodos solicitados.")
+        return None
+
+    return pd.DataFrame(registros)
+
+
+# ================================
+# 5. NORMALIZACION DE DATOS
+# ================================
+
+def normalizar_datos_economicos(datos):
+
+    columnas = [
+        "indicador",
+        "pais",
+        "periodo",
+        "valor",
+        "unidad",
+        "frecuencia",
+        "tipo_dato",
+        "fuente"
+    ]
+
+    if datos is None or datos.empty:
+        return None
+
+    for columna in columnas:
+
+        if columna not in datos.columns:
+            print(f"\nFalta la columna: {columna}")
+            return None
+
+    datos = datos.copy()
+
+    datos["valor"] = pd.to_numeric(
+        datos["valor"],
+        errors="coerce"
+    )
+
+    datos = datos.dropna(subset=["valor", "periodo"])
+
+    if datos.empty:
+        print("\nNo existen valores numericos validos.")
+        return None
+
+    # Evitar mezclar paises o indicadores
+    if datos["pais"].nunique() != 1:
+        print("\nLos registros pertenecen a distintos paises.")
+        return None
+
+    if datos["indicador"].nunique() != 1:
+        print("\nLos registros contienen distintos indicadores.")
+        return None
+
+    if datos["frecuencia"].nunique() != 1:
+        print("\nNo se pueden mezclar distintas frecuencias.")
+        return None
+
+    if datos["tipo_dato"].nunique() != 1:
+        print("\nLos registros tienen distintas definiciones.")
+        return None
+
+    # Evitar periodos repetidos
+    if datos["periodo"].duplicated().any():
+        print("\nExisten periodos duplicados.")
+        return None
+
+    datos = datos.sort_values("periodo").reset_index(drop=True)
+
+    return datos
+
+
+# --------------------------------
+# 6. CALCULO DE ESTADISTICAS
+# --------------------------------
+
+def calcular_estadisticas_economicas(datos):
+
+    if datos is None or len(datos) < 2:
+        print("\nSe necesitan al menos dos registros.")
+        return None
+
+    valores = datos["valor"]
+
+    indicador = datos["indicador"].iloc[0]
+
+    estadisticas = {
+        "promedio": valores.mean(),
+        "maximo": valores.max(),
+        "minimo": valores.min(),
+        "mediana": valores.median()
+    }
+
+    inicial = valores.iloc[0]
+    final = valores.iloc[-1]
+
+    if indicador in ["Inflacion", "Desempleo"]:
+
+        estadisticas["variacion"] = final - inicial
+        estadisticas["unidad_variacion"] = "Puntos porcentuales"
+
+    else:
+
+        if inicial == 0:
+            print("\nNo se puede calcular la variacion porcentual.")
+            return estadisticas
+
+        estadisticas["variacion_porcentual"] = (
+            (final - inicial) / inicial
+        ) * 100
+
+    return estadisticas
+
+
+# --------------------------------
+# 7. MOSTRAR RESULTADOS
+# --------------------------------
+
+def mostrar_resultados_economicos(datos, estadisticas):
+
+    print("\n========================================")
+    print("       RESULTADOS ECONOMICOS")
+    print("========================================")
+
+    print(f"\nPais: {datos['pais'].iloc[0]}")
+    print(f"Indicador: {datos['indicador'].iloc[0]}")
+    print(f"Fuente: {datos['fuente'].iloc[0]}")
+
+    print("\n--- REGISTROS ---")
+    print(datos.to_string(index=False))
+
+    print("\n--- ESTADISTICAS ---")
+
+    for clave, valor in estadisticas.items():
+
+        if isinstance(valor, float):
+            print(f"{clave:<30}: {valor:,.4f}")
+        else:
+            print(f"{clave:<30}: {valor}")
+
+    print("\nAnalisis finalizado.")
+
 
 
 # ======================================
@@ -517,7 +1143,7 @@ else:
     # 2. Solicitar fechas
     # ==================================
 
-    if opcion in ["1", "2", "3"]:
+    if opcion in ["1", "2"]:
 
         fecha_inicio = input(
             "\nIngresa la fecha de inicio (YYYY-MM-DD): "
@@ -538,6 +1164,13 @@ else:
                 fecha_fin,
                 "%Y-%m-%d"
             )
+
+        except ValueError:
+
+            print("\nFormato de fecha inválido.")
+            print("Utiliza el formato YYYY-MM-DD.")
+
+        else:
 
             if fecha_inicio_obj >= fecha_fin_obj:
 
@@ -649,23 +1282,23 @@ else:
                 # OPCIÓN 3
                 # ==================================
 
-                elif opcion == "3":
-
-                    print(
-                        "\nHas seleccionado el análisis "
-                        "de información económica."
-                    )
-
-                    analizar_informacion_economica()
-
-        except ValueError:
-
-            print("\nFormato de fecha inválido.")
-            print("Utiliza el formato YYYY-MM-DD.")
-
-    else:
+    elif opcion == "3":
 
         print(
-            "\nOpción inválida. Por favor, vuelve a ejecutar "
-            "el programa y selecciona una opción válida."
-        )
+                        "Has seleccionado el análisis "
+                        "de información económica."
+                    )
+        print("En esta sección se analizarán los siguientes datos económicos:")
+        print("==============================================================")
+        print("Inflación")
+        print("Producto interno bruto (PIB)")
+        print("Tasa de desempleo")
+        print("Tipo de cambio")
+        print("==============================================================")
+        analizar_informacion_economica()
+    else:
+
+                    print(
+                        "\nOpción inválida. Por favor, vuelve a ejecutar "
+                        "el programa y selecciona una opción válida."
+                    )
