@@ -94,23 +94,309 @@ Manipulación y procesamiento de datos:
 Obtención de información financiera e histórica.
 
     yfinance
+    requests
 
 Validación y procesamiento de fechas.
 
     datetime
 
-## Función de las bibliotecas utilziadas
-pandas
+## Función de las bibliotecas utilizadas
+### Uso de la biblioteca Pandas
 
-    Se utlizan las funciones de ".loc", ".iloc", ".pct_change":
-    - .loc se utiliza para acceder a filas y columnas específicas de un DataFrame utilizando etiquetas. En este caso, se utiliza para obtener los valores de ingresos, utilidad neta y gastos de la empresa a partir del estado de resultados.
-    - pct_change() calcula el cambio porcentual entre el valor actual y el valor anterior en una serie de datos. En este caso, se utiliza para calcular las variaciones porcentuales diarias del precio de cierre del activo bursátil.
-    - .iloc se utiliza para acceder a filas y columnas específicas de un DataFrame utilizando índices enteros. En este caso, se utiliza para obtener el primer y último valor de la columna "Close" del DataFrame de datos del activo bursátil.
+`Pandas` es una biblioteca de Python especializada en la manipulación, organización y análisis de datos estructurados.
 
-yfinance
+Su principal ventaja es que permite trabajar con grandes conjuntos de información mediante estructuras de datos que facilitan la limpieza, transformación, filtrado y análisis de registros.
 
-    Se utlizan muchas funciones de este. Todas se envuelven en una sola, esta siendo:
-    - yf.Ticker: Se utiliza para crear un objeto que representa una empresa específica en el mercado (red). Permite acceder a información detallada de la empresa.
+En este proyecto, `Pandas` funciona como la herramienta central para procesar la información financiera y económica obtenida mediante diferentes fuentes.
+
+#### ¿Por qué se utiliza en el proyecto?
+
+El analizador financiero necesita trabajar con información procedente de distintas fuentes, como Yahoo Finance, la API del Banco Mundial, archivos TXT y registros introducidos manualmente.
+
+`Pandas` permite transformar estos datos en estructuras organizadas y homogéneas, facilitando su procesamiento y posterior análisis.
+
+Entre sus principales aplicaciones dentro del proyecto se encuentran:
+
+- **Organización de datos:** estructurar información en filas y columnas.
+- **Limpieza de datos:** identificar y eliminar registros incompletos o inválidos.
+- **Conversión de tipos de datos:** transformar valores para facilitar los cálculos matemáticos.
+- **Manipulación de registros:** ordenar, filtrar y seleccionar información.
+- **Análisis estadístico:** calcular promedios, máximos, mínimos, medianas y otras medidas.
+- **Preparación de visualizaciones:** organizar los datos antes de generar gráficas.
+
+#### Estructuras principales utilizadas
+
+Pandas incorpora dos estructuras fundamentales:
+
+**1. Series**
+
+Una `Series` es una estructura unidimensional que contiene valores asociados a un índice.
+
+Ejemplo:
+
+```python
+import pandas as pd
+
+precios = pd.Series([100, 105, 110, 108])
+
+print(precios)
+```
+
+Esta estructura puede utilizarse para representar una secuencia de precios o rendimientos de un activo.
+
+**2. DataFrame**
+
+Un `DataFrame` es una estructura bidimensional organizada en filas y columnas. Permite almacenar diferentes variables dentro de una misma tabla.
+
+Ejemplo:
+
+```python
+datos = pd.DataFrame({
+    "Periodo": [2021, 2022, 2023],
+    "PIB": [1000, 1200, 1400],
+    "Pais": ["Mexico", "Mexico", "Mexico"]
+})
+
+print(datos)
+```
+
+Esta estructura es especialmente importante en el analizador financiero, ya que permite trabajar con registros económicos y bursátiles de manera organizada.
+
+#### Implementación en el proyecto
+
+Primero, se importa la biblioteca:
+
+```python
+import pandas as pd
+```
+
+Posteriormente, se utilizan diferentes métodos y funciones para procesar la información.
+
+**Ejemplo 1: creación de un DataFrame**
+
+```python
+datos = pd.DataFrame({
+    "Periodo": [2021, 2022, 2023],
+    "Valor": [4.1, 3.3, 2.8]
+})
+```
+
+**Ejemplo 2: limpieza de datos**
+
+```python
+datos = datos.dropna()
+```
+
+El método `dropna()` permite eliminar registros que contienen valores ausentes.
+
+**Ejemplo 3: conversión de datos numéricos**
+
+```python
+datos["Valor"] = pd.to_numeric(
+    datos["Valor"],
+    errors="coerce"
+)
+```
+
+Esta operación convierte los valores de una columna a un formato numérico. Los valores que no puedan convertirse se transforman en valores ausentes.
+
+**Ejemplo 4: cálculo de estadísticas**
+
+```python
+promedio = datos["Valor"].mean()
+maximo = datos["Valor"].max()
+minimo = datos["Valor"].min()
+mediana = datos["Valor"].median()
+```
+
+Estos métodos permiten obtener medidas estadísticas descriptivas de los datos recopilados.
+
+#### Principales métodos utilizados
+
+| Método | Función |
+|---|---|
+| `pd.DataFrame()` | Construye una tabla de datos. |
+| `pd.Series()` | Construye una estructura unidimensional. |
+| `pd.to_numeric()` | Convierte valores a formato numérico. |
+| `dropna()` | Elimina registros con valores ausentes. |
+| `sort_values()` | Ordena los registros según una columna. |
+| `iloc[]` | Accede a registros mediante posiciones numéricas. |
+| `mean()` | Calcula el promedio. |
+| `max()` | Obtiene el valor máximo. |
+| `min()` | Obtiene el valor mínimo. |
+| `median()` | Calcula la mediana. |
+| `pct_change()` | Calcula la variación porcentual entre observaciones consecutivas. |
+| `to_string()` | Convierte el contenido de un DataFrame en una representación de texto. |
+
+#### Importancia dentro del analizador financiero
+
+`Pandas` constituye una herramienta transversal dentro del proyecto, ya que participa en el procesamiento de información de las distintas opciones del programa.
+
+Su implementación permite mantener una estructura uniforme de datos, reducir la complejidad de las operaciones de manipulación y facilitar la aplicación de métodos estadísticos.
+
+Gracias a esta biblioteca, el analizador puede trabajar con información bursátil e indicadores económicos de forma sistemática, desde su recopilación hasta la presentación de resultados.
+
+**Documentación oficial:** [Pandas Documentation](https://pandas.pydata.org/docs/)
+
+**Repositorio oficial:** [pandas – GitHub](https://github.com/pandas-dev/pandas)
+
+### Uso de la biblioteca yfinance
+
+`yfinance` es una biblioteca de Python que permite obtener información financiera e histórica del mercado bursátil mediante la interfaz de datos de Yahoo Finance.
+
+Su principal utilidad es facilitar la consulta de información relacionada con empresas y activos financieros, como precios históricos, volúmenes de negociación, cotizaciones y determinados indicadores financieros.
+
+En este proyecto, `yfinance` se utiliza como herramienta principal para recopilar información histórica de activos bursátiles.
+
+#### ¿Por qué se utiliza en el proyecto?
+
+El analizador financiero incorpora `yfinance` para automatizar la obtención de información bursátil, evitando que el usuario tenga que introducir manualmente los precios y registros históricos de cada activo.
+
+Entre los datos que permite consultar se encuentran:
+
+- **Precio de cierre (Close):** último precio registrado durante una sesión bursátil.
+- **Precio máximo (High):** precio máximo alcanzado durante la sesión.
+- **Precio mínimo (Low):** precio mínimo alcanzado durante la sesión.
+- **Precio de apertura (Open):** precio registrado al inicio de la sesión.
+- **Volumen (Volume):** cantidad de títulos negociados durante la sesión.
+
+#### Implementación en el proyecto
+
+Primero, se importa la biblioteca:
+
+```python
+import yfinance as yf
+```
+
+Posteriormente, se utiliza la función `yf.Ticker()` para identificar el activo bursátil que se desea analizar.
+
+Ejemplo:
+
+```python
+ticker = yf.Ticker("WMT")
+
+datos = ticker.history(
+    start="2024-01-01",
+    end="2025-01-01"
+)
+```
+
+**Descripción de los elementos:**
+
+| Elemento | Función |
+|---|---|
+| `yf.Ticker()` | Crea un objeto asociado al símbolo bursátil seleccionado. |
+| `"WMT"` | Identificador bursátil de Walmart. |
+| `history()` | Obtiene información histórica del activo. |
+| `start` | Establece la fecha inicial de consulta. |
+| `end` | Establece la fecha final de consulta. |
+
+El resultado se almacena en un DataFrame de Pandas, lo que permite manipular, limpiar y analizar los registros obtenidos.
+
+#### Aplicación en el analizador financiero
+
+Dentro del proyecto, `yfinance` participa en el proceso de recopilación de información mediante la función encargada de obtener los datos del activo bursátil.
+
+La información recopilada posteriormente se utiliza para calcular:
+
+- **Rendimiento:** variación porcentual del precio del activo durante el periodo seleccionado.
+- **Estadísticas descriptivas:** promedio, máximo, mínimo y mediana de los precios.
+- **Volatilidad:** medida de la variabilidad de los rendimientos del activo.
+
+Estos cálculos permiten evaluar el comportamiento histórico del activo y generar información cuantitativa para su interpretación.
+
+#### Importancia dentro del proyecto
+
+La integración de `yfinance` permite automatizar la recopilación de datos bursátiles y ampliar las capacidades de análisis del programa.
+
+Al trabajar con información histórica estructurada, el analizador puede calcular indicadores estadísticos, identificar variaciones en los precios y estudiar el comportamiento de distintos activos financieros.
+
+**Fuente de información:** [Yahoo Finance](https://finance.yahoo.com/)
+
+**Documentación y proyecto de yfinance:** [yfinance – GitHub](https://github.com/ranaroussi/yfinance)
+
+### Uso de la biblioteca Requests
+
+`Requests` es una biblioteca de Python que permite realizar solicitudes HTTP a servidores externos. Su función principal es facilitar la comunicación entre un programa y servicios web que proporcionan información mediante una API (*Application Programming Interface*).
+
+En este proyecto, `Requests` se utiliza para obtener información económica de manera automática mediante la API del **Banco Mundial**.
+
+#### ¿Por qué se utiliza en el proyecto?
+
+    El analizador financiero incorpora tres métodos de adquisición de información económica:
+    
+    - **Ingreso manual:** permite introducir los datos directamente desde el programa.
+    - **Importación TXT:** permite cargar registros económicos almacenados en archivos de texto.
+    - **Consulta mediante API:** permite obtener información directamente de una fuente externa.
+    
+    La biblioteca `Requests` hace posible implementar el tercer método, evitando que el usuario tenga que introducir manualmente todos los registros disponibles en la fuente de datos.
+
+#### Implementación en el proyecto
+
+Primero, se importa la biblioteca:
+
+```python
+import requests
+```
+
+Posteriormente, se utiliza la función `requests.get()` para enviar una solicitud HTTP a la API del Banco Mundial.
+
+Ejemplo:
+
+    ```python
+    url = "https://api.worldbank.org/v2/country/MEX/indicator/NY.GDP.MKTP.CD"
+    
+    parametros = {
+        "date": "2020:2025",
+        "format": "json"
+    }
+    
+    respuesta = requests.get(
+        url,
+        params=parametros,
+        timeout=20
+    )
+    ```
+
+**Descripción de los parámetros:**
+
+| Elemento | Función |
+|---|---|
+| `url` | Dirección del servicio web consultado. |
+| `country/MEX` | Identifica a México mediante su código ISO de país. |
+| `indicator/NY.GDP.MKTP.CD` | Identifica el indicador de PIB nominal en dólares estadounidenses. |
+| `date` | Define el intervalo de años solicitado. |
+| `format` | Especifica que la respuesta debe estar en formato JSON. |
+| `timeout` | Establece el tiempo máximo de espera de la solicitud. |
+
+#### Procesamiento de la respuesta
+
+El servidor devuelve una respuesta que contiene información en formato JSON. Para acceder a ella, se utiliza:
+
+```python
+datos = respuesta.json()
+```
+
+También es recomendable verificar que la solicitud se haya realizado correctamente:
+
+```python
+respuesta.raise_for_status()
+```
+
+Esto permite detectar errores HTTP antes de procesar la información recibida.
+
+Una vez obtenidos los datos, el programa puede transformarlos en registros estructurados mediante Pandas, para posteriormente realizar cálculos estadísticos y análisis económicos.
+
+### Importancia dentro del analizador financiero
+
+La integración de `Requests` permite ampliar las capacidades del proyecto mediante la conexión con fuentes de información externas.
+
+Su implementación facilita la automatización de la adquisición de datos, reduce la necesidad de captura manual y permite trabajar con información económica publicada por organismos internacionales.
+
+**Fuente de información:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/knowledgebase/articles/889386-developer-information-overview)
+
+**Documentación oficial de Requests:** [Requests Documentation](https://requests.readthedocs.io/en/latest/)
+    
     
 ## Instalación y ejecución
 
